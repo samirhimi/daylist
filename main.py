@@ -41,6 +41,14 @@ def init_db():
 
 
 @app.before_request
+def reject_cross_site_posts():
+    # Browsers set Sec-Fetch-Site themselves; page scripts can't forge it.
+    site = request.headers.get("Sec-Fetch-Site", "same-origin")
+    if request.method == "POST" and site not in {"same-origin", "none"}:
+        abort(403)
+
+
+@app.before_request
 def ensure_database():
     init_db()
 
