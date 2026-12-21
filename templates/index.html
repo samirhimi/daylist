@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f1">
+  <title>Daylist — a little more focus</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('index') }}" aria-label="Daylist home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span>daylist</span>
+      </a>
+      <span class="top-note"><span class="sun-dot"></span> MAKE TODAY COUNT</span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">YOUR SPACE TO GET THINGS DONE</p>
+      <h1>A little more <em>focus.</em></h1>
+      <p class="subtitle">One thing at a time. You’ve got this.</p>
+    </section>
+
+    <section class="todo-card" aria-label="Your tasks">
+      <div class="card-heading">
+        <div>
+          <h2>Today’s list <span class="sparkle" aria-hidden="true">✳</span></h2>
+          <p class="task-count">{{ active }} {{ 'thing' if active == 1 else 'things' }} left to do</p>
+        </div>
+        {% if total %}<span class="progress-pill"><span class="progress-dot"></span>{{ total - active }} of {{ total }} done</span>{% endif %}
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="flash-wrap">{% for category, message in messages %}<p class="flash {{ category }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+      {% endwith %}
+
+      <form class="add-form" action="{{ url_for('add_todo') }}" method="post">
+        <span class="plus-icon" aria-hidden="true">+</span>
+        <label class="sr-only" for="new-task">Add a task</label>
+        <input id="new-task" type="text" name="title" maxlength="160" placeholder="What’s on your mind?" autocomplete="off" required>
+        <button type="submit">Add task <span aria-hidden="true">↗</span></button>
+      </form>
+
+      <div class="list-toolbar">
+        <nav class="filters" aria-label="Filter tasks">
+          <a class="filter {{ 'selected' if view == 'all' }}" href="{{ url_for('index', view='all') }}" {{ 'aria-current=page' if view == 'all' else '' }}>All <span>{{ total }}</span></a>
+          <a class="filter {{ 'selected' if view == 'active' }}" href="{{ url_for('index', view='active') }}" {{ 'aria-current=page' if view == 'active' else '' }}>To do <span>{{ active }}</span></a>
+          <a class="filter {{ 'selected' if view == 'completed' }}" href="{{ url_for('index', view='completed') }}" {{ 'aria-current=page' if view == 'completed' else '' }}>Done</a>
+        </nav>
+        {% if total > active %}<form action="{{ url_for('clear_completed') }}" method="post"><button class="clear-button" type="submit">Clear done</button></form>{% endif %}
+      </div>
+
+      {% if todos %}
+        <ul class="todo-list">
+          {% for todo in todos %}
+          <li class="todo-item {{ 'is-complete' if todo.completed }}">
+            <form action="{{ url_for('toggle_todo', todo_id=todo.id) }}" method="post" class="toggle-form">
+              <input type="hidden" name="view" value="{{ view }}">
+              <button class="check-button" type="submit" aria-label="{{ 'Mark as to do' if todo.completed else 'Mark complete' }}: {{ todo.title }}" aria-pressed="{{ 'true' if todo.completed else 'false' }}">
+                {% if todo.completed %}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10 3.7 3.7 7.3-7.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{% endif %}
+              </button>
+            </form>
+            <div class="todo-copy"><span class="todo-title">{{ todo.title }}</span><span class="todo-date">Added {{ todo.created_at }}</span></div>
+            <form action="{{ url_for('delete_todo', todo_id=todo.id) }}" method="post" class="delete-form"><input type="hidden" name="view" value="{{ view }}"><button class="delete-button" type="submit" aria-label="Delete {{ todo.title }}" title="Delete task"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 6.5h9m-8 0 .6 9h5.8l.6-9M8 6.5V4.8h4v1.7m-2 2.3v4m-2-4v4m4-4v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-state">
+          <span class="empty-art" aria-hidden="true"><span class="empty-sun">✳</span><span class="empty-line line-one"></span><span class="empty-line line-two"></span><span class="empty-check">✓</span></span>
+          {% if view == 'active' and total %}<h3>All caught up.</h3><p>You’ve taken care of everything on your list.</p>
+          {% elif view == 'completed' %}<h3>Nothing checked off yet.</h3><p>Finish a task and it’ll show up here.</p>
+          {% else %}<h3>A fresh start.</h3><p>Add a task above and make today yours.</p>{% endif %}
+        </div>
+      {% endif %}
+      <footer class="card-footer"><span><span class="footer-heart">♥</span> Small steps add up.</span><span>YOU’RE DOING GREAT</span></footer>
+    </section>
+    <p class="page-footer">A calmer way to keep track of the little things.</p>
+  </main>
+</body>
+</html>
